@@ -35,3 +35,18 @@ tmux kill-session -t qa-<task>
 - Try a narrow and a wide terminal (`tmux resize-window -t qa-<task> -x 60
   -y 20`), and resize while the program runs.
 - Use a unique session name and kill only that session.
+
+### Mouse
+
+If the program takes mouse input, users will click, so click too: every
+control the change touches, and the ones a user would reach by mouse rather
+than by key. Send the click as an SGR mouse sequence, a press (`M`) then a
+release (`m`), at column `X` and row `Y` of the pane, counted from 1:
+
+```
+tmux send-keys -t qa-<task> -l $'\e[<0;X;YM\e[<0;X;Ym'
+```
+
+Use `0` for the left button, `2` for the right, `64`/`65` for wheel up/down
+(press only). Find `X` and `Y` from a `capture-pane` of the current screen,
+then capture again to see what the click did.
