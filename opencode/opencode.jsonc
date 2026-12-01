@@ -5,7 +5,8 @@
   "commands": {
     "bro": {
       "description": "Restate the last message in plain words",
-      "template": "Load the `bro` skill and restate your last message as it says."
+      // bro is left out of the skill list shown to the model (disable-model-invocation), so say it loads by name.
+      "template": "Call the skill tool with `bro`. It is not in your skill list on purpose and loads by name. Then restate your last message as it says."
     }
   },
   // Last matching rule wins. Agent rules are appended after these.
