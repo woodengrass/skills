@@ -50,3 +50,36 @@ tmux send-keys -t qa-<task> -l $'\e[<0;X;YM\e[<0;X;Ym'
 Use `0` for the left button, `2` for the right, `64`/`65` for wheel up/down
 (press only). Find `X` and `Y` from a `capture-pane` of the current screen,
 then capture again to see what the click did.
+
+### The user's own terminal
+
+tmux is a terminal too, and it sends keys its own way: legacy bytes, as if
+typed on a U.S. layout. Other terminals send different bytes for the same
+key, for example when the program turns on the Kitty keyboard protocol, and
+the user's keyboard layout or input method changes them again (Ctrl+q on a
+Zhuyin layout can arrive as Ctrl+ㄆ). Passing in tmux shows only that it
+works in tmux.
+
+When the change touches shortcuts, key handling or mouse input, also try
+those keys in the terminal the user actually uses, with the input source
+active on this machine. Ghostty on macOS can be driven by its own
+AppleScript, which types through the current layout (System Events is
+usually denied):
+
+```
+tell application "Ghostty"
+  set cfg to new surface configuration
+  set command of cfg to "/absolute/path/to/app"
+  set wait after command of cfg to true
+  set t to terminal 1 of (new window with configuration cfg)
+  send key "q" modifiers "control" to t
+  perform action "write_screen_file:copy,plain" on t
+  close t
+end tell
+```
+
+`write_screen_file` saves the screen to a temporary file and puts its path
+on the clipboard: read it with `cat "$(pbpaste)"`.
+
+For a terminal you cannot drive, say in the report which ones were not
+tried and give the user the exact keys to press there.
