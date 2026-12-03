@@ -1,7 +1,7 @@
 ---
 description: Implements a clearly scoped change and runs its checks. Give it the task, the deliverable, the scope, how to verify, and when to stop.
 mode: subagent
-model: openai/gpt-6.2-sol#medium
+model: openai/gpt-6.2-sol-fast#medium
 permissions:
   - action: subagent
     resource: "*"
