@@ -44,7 +44,7 @@ curl -fsSL https://raw.githubusercontent.com/woodengrass/skills/main/opencode/up
 | `roles/` | 各角色的說明。由 role-prompts 外掛插在 OpenCode 依模型家族準備的 base prompt 後面，所以 base prompt 會保留 |
 | `opencode.jsonc` | 預設 agent、權限（遠端操作要確認；`.env`、`git reset --hard`、`git add -A` 會被拒絕；修改設定要確認）、MCP（chrome-devtools）、websearch、`/bro` 指令 |
 | `plugins/role-prompts` | 把 `roles/` 的文字插進 system prompt |
-| `plugins/adr-inject` | 讀或改檔案時，把 GOALS.md 和相關的 `*.adr.md` 放進指示。壓縮對話後仍會保留 |
+| `plugins/adr-inject` | 讀或改檔案時，把 GOALS.md 和相關的 `*.adr.md` 放進指示。壓縮對話後仍會保留。寫入記錄時檢查格式（舊欄位、行數、單一目錄超過 20 份），有問題就在結果附上提醒。頂層 session 停下來時，若這一輪改了記錄或 GOALS.md、或在有記錄的目錄刪了檔案，就自動請 agent 照 adr skill 整理那些目錄的記錄一次；回應整理的那一輪不再觸發。用到 comment-checker 和 evidence-ledger 的函式 |
 | `plugins/comment-checker` | 寫入前擋下關掉或刪除測試的修改；雜訊註解照常寫入，並在結果附上請它移除的提醒 |
 | `plugins/evidence-ledger` | worker 結束時，把它實際改了哪些檔案、跑了哪些指令交給 lead |
 | `plugins/openai-context` | 用 ChatGPT 登入時，OpenCode 內建規則會把 GPT 的輸入上限壓到 272K 或 500K。這個外掛把每個 OpenAI 模型的上限改回 models.dev 目錄裡的值（目前約 1.05M），只會調高 |

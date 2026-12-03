@@ -187,7 +187,7 @@ Before writing, look at the existing records in the same scope, and:
   history; leave no superseded files behind. Note the abandoned option under
   `## Rejected` if the reason is known.
 - Delete a record when the code it governs is gone, its need is gone, or a
-  parent record already says the same thing.
+  parent record or `GOALS.md` already says the same thing.
 - Move records together with the code they govern.
 - Do not leave a record that contradicts one in a parent directory. If a
   narrower exception is real, the deeper record says so in one line, naming
