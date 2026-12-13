@@ -3,11 +3,16 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CATALOG_KEY, catalogLimits, defaultDatabasePath, readCatalogLimits, restoredLimit } from "./limits.ts";
+import { gzipSync } from "node:zlib";
+import { catalogLimits, defaultDatabasePath, newestCatalogKey, readCatalogLimits, restoredLimit } from "./limits.ts";
 
 const full = { context: 1050000, input: 922000, output: 128000 };
 const capped = { context: 400000, input: 272000, output: 128000 };
 const stored = (models: object) => ({ updatedAt: 1, body: JSON.stringify({ openai: { models }, other: { models: {} } }) });
+const storedV7 = (models: object[]) => ({
+  updatedAt: 1,
+  base: gzipSync(JSON.stringify([{ info: { id: "other" }, models: [] }, { info: { id: "openai" }, models }])).toString("base64"),
+});
 
 describe("restoredLimit", () => {
   const catalog = new Map([["gpt-6.2-astra", full]]);
@@ -44,9 +49,25 @@ describe("catalogLimits", () => {
     expect(limits?.has("no-limit")).toBe(false);
   });
 
+  test("reads the v7 shape: base64 gzip of a provider list", () => {
+    const limits = catalogLimits(storedV7([{ id: "gpt-6.3-astra", limit: full }, { id: "no-limit" }]), "openai");
+    expect(limits?.get("gpt-6.3-astra")).toEqual(full);
+    expect(limits?.has("no-limit")).toBe(false);
+    expect(catalogLimits(storedV7([]), "missing")).toBeUndefined();
+  });
+
   test("undefined for a missing provider or an unknown shape", () => {
     expect(catalogLimits(stored({}), "missing")).toBeUndefined();
     expect(catalogLimits({ nothing: true }, "openai")).toBeUndefined();
+  });
+});
+
+describe("newestCatalogKey", () => {
+  test("picks the highest version and ignores other keys", () => {
+    expect(newestCatalogKey(["models-dev:v3:catalog", "models-dev:v12:catalog", "models-dev:v7:catalog:meta"])).toBe(
+      "models-dev:v12:catalog",
+    );
+    expect(newestCatalogKey(["models-dev:v7:catalog:meta", "other"])).toBeUndefined();
   });
 });
 
@@ -65,7 +86,16 @@ describe("readCatalogLimits", () => {
   };
 
   test("reads the catalog from OpenCode's database", () => {
-    const path = makeDb([[CATALOG_KEY, JSON.stringify(stored({ "gpt-6.2-astra": { limit: full } }))]]);
+    const path = makeDb([["models-dev:v3:catalog", JSON.stringify(stored({ "gpt-6.2-astra": { limit: full } }))]]);
+    expect(readCatalogLimits(path, "openai")?.get("gpt-6.2-astra")).toEqual(full);
+  });
+
+  test("uses the newest catalog key when an old one is left behind", () => {
+    const path = makeDb([
+      ["models-dev:v3:catalog", JSON.stringify(stored({ "gpt-6.2-astra": { limit: capped } }))],
+      ["models-dev:v7:catalog", JSON.stringify(storedV7([{ id: "gpt-6.2-astra", limit: full }]))],
+      ["models-dev:v7:catalog:meta", "{}"],
+    ]);
     expect(readCatalogLimits(path, "openai")?.get("gpt-6.2-astra")).toEqual(full);
   });
 
