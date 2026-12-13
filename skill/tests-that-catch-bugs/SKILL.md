@@ -17,7 +17,7 @@ Before writing tests, list 3–8 numbered, checkable statements of what the chan
 - Good: `B1: Pressing Enter and then moving the cursor quickly opens the file that was selected when Enter was pressed.`
 - Bad: `File opening works correctly.` (cannot be checked)
 
-**Capture what must not change.** If the change touches output the user sees (a screen, a format, a message) and no test pins that output today, save it as a reference file before changing any code. For a screen, record every cell's character and colors at fixed sizes. If the user accepted a specific version, or the work must match a reference implementation, capture that version instead of the current code. Keep reference files where the project already keeps them, otherwise in `tests/golden/`, and name each after what it protects (`files_panel_accepted_look`, not `snapshot_1`). From then on, section 6 governs every change to it.
+**Capture what must not change.** If the change touches output the user sees (a screen, a format, a message) and no test pins that output today, save it as a reference file before changing any code. For a screen, record every cell's character and colors at fixed sizes. If the user accepted a specific version, or the work must match a reference implementation, capture that version instead of the current code. Keep reference files where the project already keeps them, otherwise in `tests/golden/`, and name each after what it protects (`files_panel_accepted_look`, not `snapshot_1`). From then on it shows what each later change does to that output; section 6 says which of those changes need the user.
 
 ## 2. Decide how each statement is guarded, before writing any test
 
@@ -104,7 +104,10 @@ def test_open_editor_with_space(tmp_path, monkeypatch):
 ## 6. Never weaken existing tests to get green
 
 - Do not edit, delete, skip, mark as expected-failure, or loosen an existing test to make your change pass.
-- Changing what counts as correct output is changing the spec. That covers editing an expected value, a golden file or a screen assertion, and also writing a new test that expects output different from what the program produced before this change. Do it only when the request asks for that behavior change. Otherwise keep the old output; if the request cannot be met without changing it, do not change it: report which output would change and why, and let the user decide.
+- Changing what counts as correct output is changing the spec. That covers editing an expected value, a golden file or a screen assertion, and also writing a new test that expects output different from what the program produced before this change.
+  - When the request states the change (it says what appears or changes, and where), make it: update the reference file or expected value, and put a `Spec-change:` line naming that part of the request in the commit message.
+  - When the request leaves the look to you (you chose where it goes or how it looks), or the output changes beyond what the request needs, keep the old expected output for now: show the user the old and new output and let them decide.
+  - Never hide, turn off by default, move or shrink something the request asked for to keep a reference file or expected value unchanged.
 - If you believe an existing test is wrong, stop. Report which test, which behavior it guards, and why you think it is wrong. Let the user decide.
 - Strengthening an existing test (section 2 or 3) is allowed and encouraged. Report it.
 - You may delete a test **you wrote in this change** if it guards nothing (section 4). Do not delete existing tests on your own; propose a consolidation plan instead (section 7).
