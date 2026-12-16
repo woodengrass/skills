@@ -116,10 +116,19 @@ the code share its misunderstandings.
   already ran them on the final version, cite that result; otherwise run them
   locally once, using the commands in the project's AGENTS.md. A check that
   passed is finished. Do not re-run it or verify the same thing a second way.
+- One pass proves little when the result can vary between runs (concurrency,
+  intermittent failures, performance). Repeat only that check, on the old and
+  the new version where both exist, and report failures out of runs or the
+  spread of the timings.
 - Never report a result you did not observe, or one observed before a later
   edit. Say so when a check could not run.
 - Two failed attempts at the same approach: question the assumption and take a
   simpler path, or have a subagent with fresh context review the approach.
+- Work that passed every check can still rest on a wrong reading of the
+  request. When the request could be read more than one way, or a wrong reading
+  would be costly to undo, have a subagent with fresh context compare the
+  result with the user's own words. Give it those words and the diff, not your
+  reading.
 
 ## Bugs and Tests
 
@@ -128,8 +137,8 @@ the code share its misunderstandings.
   have not found the cause; say so instead of fixing blind.
 - After the fix, ask whether this mistake can be made impossible: a type, a
   lint rule, or an API that cannot be misused. Prefer that over a test when
-  it is cheap. When the same kind of mistake shows up a second time, make it
-  such a check.
+  it is cheap. One occurrence is enough when a tool can detect the mistake
+  reliably, it is likely to be written again, and it costs more than the check.
 - Otherwise, keep the reproduction as one regression test.
 - Do not edit or delete an existing test to make it pass. Change a test only
   when the request plainly changes the behavior it checks; otherwise a failing

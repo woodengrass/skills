@@ -94,16 +94,16 @@ Fix the same fault everywhere it occurs, not only where it surfaced.
 - Rerun the original reproduction from step 1 and show it now passes. A unit
   test passing does not show the bug is gone if the bug was seen elsewhere.
 - Remove every print, log line and temporary file you added to observe.
-- Search the code for the same way of writing the root cause (`rg`, and
-  `git log -S` for earlier fixes of it). If it appears somewhere else too,
-  load the `mistakes-to-lint-rules` skill.
+- When the root cause was a wrong way of writing code, load the
+  `mistakes-to-lint-rules` skill: it searches for other places with the same
+  mistake and decides whether a check is worth adding.
 
 ## Report
 
 - The reproduction: the command and its output before and after the fix.
 - The root cause, at the place it first went wrong, with file and line.
-- What you searched for the same mistake, and how many other places you
-  found; if any, what the lint-rules skill did with them.
+- If the root cause was a wrong way of writing code: what you searched for, how
+  many other places had it, and the check you added or why none was worth it.
 - The hypothesis log, one line each: the hypothesis, the experiment, what it
   showed, and rejected, supported or undecided. Include the rejected ones;
   they show the cause was found, not assumed.

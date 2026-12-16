@@ -1,6 +1,6 @@
 ---
 name: mistakes-to-lint-rules
-description: Use when the user or a review corrects a mistake in code, after fixing a bug whose cause was a wrong way of writing code, when a centralization proposal was approved, or when asked to add or change a lint rule. Searches for other occurrences, and when there are two, turns the mistake into a checked rule whose message says what to do instead.
+description: Use when the user or a review corrects a mistake in code, after fixing a bug whose cause was a wrong way of writing code, when a centralization proposal was approved, or when asked to add or change a lint rule. Searches for other occurrences, and when a check is worth having, turns the mistake into a checked rule whose message says what to do instead.
 ---
 
 # Mistakes to lint rules
@@ -11,10 +11,12 @@ Move recurring corrections out of prose and into the codebase.
 ## 1. Check that the mistake deserves a rule
 
 - Describe the mistake in one sentence: what was written, and what should have been written instead.
-- Show at least **two real occurrences**: file and line, or the review comments that corrected it. One occurrence is not enough unless the user asked for the rule.
-  Look for them instead of relying on memory: search the code for the same pattern, `git log -S '<pattern>'` for earlier fixes of it, and the pull request review comments (`gh pr view <n> --comments`). The correction that brought you here counts as one.
-- Found only one: stop here, and say in the report that a rule would make sense if it happens again.
-- If spotting the mistake needs judgment (code is "too complex", a name is "unclear"), it is not a lint rule. Say so and stop.
+- Search for other occurrences instead of relying on memory: the same pattern in the code, `git log -S '<pattern>'` for earlier fixes of it, and the pull request review comments (`gh pr view <n> --comments`). Fix the same mistake where you find it, as section 5 says.
+- Make the rule when all three hold, or when the user asked for it. One occurrence can be enough:
+  - **A tool can tell**: it finds the mistake with almost no false positives. If spotting it needs judgment (code is "too complex", a name is "unclear"), it is not a lint rule.
+  - **It is likely to be written again**: it has happened before, the wrong way looks right from the one file an agent opened, or the repo holds examples an agent would copy. A one-off slip such as a typo or a wrong constant is not.
+  - **It costs more than the rule**: weigh what the mistake does (lost data, a security hole, a bug that is slow to find) against writing the rule and maintaining it.
+- Otherwise stop here, and say in one line what you searched, what you found, and which of the three does not hold.
 
 ## 2. Choose the cheapest enforcement, in this order
 
@@ -85,7 +87,7 @@ Adding or changing a rule changes what the whole repo is allowed to do, so it is
 
 ## 8. Report format
 
-1. **Mistake**: one sentence, with the occurrences.
+1. **Mistake**: one sentence, with the occurrences you found and why a rule is worth it.
 2. **Enforcement**: what you chose, and why each stronger option did not work.
 3. **Message**: the full text.
 4. **Proof**: the check output for the bad snippet and the good snippet.

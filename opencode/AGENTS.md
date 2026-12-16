@@ -109,6 +109,10 @@ the code share its misunderstandings.
   already ran them on the final version, cite that result; otherwise run them
   locally once, using the commands in the project's AGENTS.md. A check that
   passed is finished. Do not re-run it or verify the same thing a second way.
+- One pass proves little when the result can vary between runs (concurrency,
+  intermittent failures, performance). Repeat only that check, on the old and
+  the new version where both exist, and report failures out of runs or the
+  spread of the timings.
 - Never report a result you did not observe, or one observed before a later
   edit. Say so when a check could not run.
 - Two failed attempts at the same approach: question the assumption and take a
@@ -124,8 +128,8 @@ the code share its misunderstandings.
 - After the fix, ask whether this mistake can be made impossible: a type, a
   lint rule, or an API that cannot be misused. Prefer that over a test when
   it is cheap. When the mistake was a wrong way of writing code, load the
-  `mistakes-to-lint-rules` skill: it checks for a second occurrence and makes
-  it such a check.
+  `mistakes-to-lint-rules` skill: it decides whether the mistake is worth such
+  a check and makes it.
 - Otherwise, keep the reproduction as one regression test.
 - Before writing, changing, or reviewing any test, load the
   `tests-that-catch-bugs` skill.
