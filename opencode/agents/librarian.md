@@ -1,7 +1,7 @@
 ---
 description: Read-only lookup of external libraries, APIs, and documentation. Returns answers with source URLs and versions.
 mode: subagent
-model: opencode-go/muse-spark-1.3-contributor#xhigh
+model: opencode-go/muse-ember-1.1#xhigh
 permissions:
   - action: edit
     resource: "*"
