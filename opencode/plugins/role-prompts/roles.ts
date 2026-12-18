@@ -24,6 +24,15 @@ export function readRole(dir: string, agent: string): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+// The agent's role, followed by <agent>.gpt.md when a GPT model runs it: GPT models follow their own base
+// prompt's habit of doing the work themselves more than Claude does, so some roles add a note for them.
+export function roleFor(dir: string, agent: string, model?: { id?: string }): string | undefined {
+  const role = readRole(dir, agent);
+  if (role === undefined) return undefined;
+  const extra = model?.id?.startsWith("gpt") ? readRole(dir, `${agent}.gpt`) : undefined;
+  return extra === undefined ? role : `${role}\n\n${extra}`;
+}
+
 // The first part is OpenCode's base prompt for the model family; the role goes right after it.
 export function insertRole(system: SystemText[], role: string): void {
   system.splice(Math.min(1, system.length), 0, { type: "text", text: role });

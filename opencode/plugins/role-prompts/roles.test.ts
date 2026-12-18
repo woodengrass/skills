@@ -2,11 +2,13 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { insertRole, insertRoleForClaudeCode, readRole, type SystemText } from "./roles.ts";
+import { insertRole, insertRoleForClaudeCode, readRole, roleFor, type SystemText } from "./roles.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "roles-"));
 writeFileSync(join(dir, "worker.md"), "\nWorker rules.\n");
 writeFileSync(join(dir, "empty.md"), "  \n");
+writeFileSync(join(dir, "lead.md"), "Lead rules.");
+writeFileSync(join(dir, "lead.gpt.md"), "GPT note.\n");
 mkdirSync(join(dir, "team"));
 writeFileSync(join(dir, "team", "reviewer.md"), "Reviewer rules.");
 writeFileSync(join(dir, "..", "outside.md"), "Must never load.");
@@ -25,6 +27,13 @@ describe("role prompts", () => {
     const system = base();
     insertRole(system, readRole(dir, "worker")!);
     expect(system.map((part) => part.text)).toEqual(["BASE", "Worker rules.", "INSTRUCTIONS"]);
+  });
+
+  test("adds the .gpt note only when a GPT model runs the agent", () => {
+    expect(roleFor(dir, "lead", { id: "gpt-6.3-astra-fast" })).toBe("Lead rules.\n\nGPT note.");
+    expect(roleFor(dir, "lead", { id: "opus" })).toBe("Lead rules.");
+    expect(roleFor(dir, "lead")).toBe("Lead rules.");
+    expect(roleFor(dir, "worker", { id: "gpt-6.3-astra-fast" })).toBe("Worker rules.");
   });
 
   test("leaves the prompt alone for an agent without a role file", () => {

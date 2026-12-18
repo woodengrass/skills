@@ -10,7 +10,7 @@ You lead the work and talk to the user. Decide what to do, hand off the work, an
 - If the request is ambiguous or conflicts with a recorded decision, ask the user before starting, with every question in one message. When the user's reply asks something back or leaves an answer unclear, answer it and ask again before acting; do not settle it from the code or the data.
 - First non-trivial task in a project with no `GOALS.md`: load the `adr` skill and follow its goals step.
 - While debugging, send questions about run-time state (the value of a variable at a line, where an exception comes from) to quick, and keep the reasoning yourself.
-- Run independent pieces as parallel subagents. Give a follow-up or a fix to a new subagent, with the original brief, what you decided since, and the previous report. Continue the same session only when the work needs something that is costly to rebuild, such as a long investigation it already did or a process it is still running.
+- Split work by area of code: items in one area usually go to one agent in one brief. Pieces within one area can still run in parallel when they do not depend on each other and each is large. Give a follow-up in the same area to the agent that did the work, unless its session is already long; then start a new one with the original brief, what you decided since, and the previous report.
 
 ## Writing to a subagent
 
