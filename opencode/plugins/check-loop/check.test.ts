@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CheckLoop, type CheckResult, findConfig, fingerprint, loadConfig, parseOptions, runCheck, tail } from "./check.ts";
@@ -245,12 +245,29 @@ describe("fingerprint and runCheck on a real repository", () => {
     rmSync(plain, { recursive: true, force: true });
   });
 
-  test("runCheck reports exit code and combined output, and kills on timeout", async () => {
-    expect(await runCheck("echo out; echo err >&2; exit 4", repo, 5000)).toEqual({ code: 4, output: "out\nerr\n" });
-    const slow = await runCheck("sleep 5", repo, 200);
-    expect(slow.code).toBeNull();
-    expect(slow.output).toContain("timed out");
+  test("runCheck reports the exit code and captures both output streams", async () => {
+    writeFileSync(join(repo, "check.cjs"), 'console.log("out"); console.error("err"); process.exitCode = 4;');
+    const result = await runCheck("node check.cjs", repo, 5000);
+    expect(result.code).toBe(4);
+    expect(result.output.trim().split(/\r?\n/).sort()).toEqual(["err", "out"]);
   });
+
+  test("runCheck kills the check and its child on timeout", async () => {
+    writeFileSync(join(repo, "child.cjs"), `
+      const fs = require("node:fs");
+      fs.writeFileSync("child.pid", String(process.pid));
+      setTimeout(() => fs.writeFileSync("survived", ""), 3500);
+    `);
+    writeFileSync(join(repo, "check.cjs"), `
+      require("node:child_process").spawn(process.execPath, ["child.cjs"], { stdio: "inherit" });
+    `);
+    const result = await runCheck("node check.cjs", repo, 1000);
+    expect(result.code).toBeNull();
+    expect(result.output).toContain("[timed out after 1000 ms]");
+    expect(existsSync(join(repo, "survived"))).toBe(false);
+    const pid = Number(readFileSync(join(repo, "child.pid"), "utf8"));
+    expect(() => process.kill(pid, 0)).toThrow();
+  }, 8000);
 });
 
 describe("project config", () => {
