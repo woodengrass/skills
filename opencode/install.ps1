@@ -227,5 +227,5 @@ Write-Output @'
 3. 登入 OpenCode Go：               opencode auth login opencode-go
 4. 只屬於這台電腦的 MCP（例如 JetBrains），寫成 ~/.config/opencode/plugins/ 下的本機外掛，見 opencode/README.md。
 5. 想讓某個專案在 agent 收尾時自動跑 check，見 opencode/README.md 的「check-loop」。
-6. 之後要更新：& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/woodengrass/skills/main/opencode/update.ps1').Content))
+6. 之後要更新：& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/woodengrass/skills/main/opencode/update.ps1').Content.TrimStart([char]0xFEFF)))
 '@
