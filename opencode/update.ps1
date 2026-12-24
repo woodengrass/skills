@@ -5,7 +5,14 @@ $repoUrl = if ($env:SKILLS_REPO_URL) { $env:SKILLS_REPO_URL } else { 'https://gi
 $configHome = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { Join-Path $env:USERPROFILE '.config' }
 $target = if ($env:OPENCODE_CONFIG_DIR) { $env:OPENCODE_CONFIG_DIR } else { Join-Path $configHome 'opencode' }
 $versionFile = Join-Path $target '.setup-version'
-$before = if (Test-Path -LiteralPath $versionFile) { (Get-Content -LiteralPath $versionFile -Raw -Encoding UTF8).TrimEnd() } else { 'none' }
+function Read-SetupVersion($Missing) {
+    if (!(Test-Path -LiteralPath $versionFile)) { return $Missing }
+    $version = [IO.File]::ReadAllText($versionFile).Trim()
+    if (!$version) { return 'unknown' }
+    $version
+}
+
+$before = Read-SetupVersion 'none'
 if ($before.StartsWith('link ')) {
     Write-Output "這台用 -Link 連到 $($before.Substring(5))，更新請在那裡 git pull。"
     return
@@ -31,7 +38,7 @@ try {
     Remove-Item -LiteralPath $tmp -Recurse -Force
 }
 
-$after = (Get-Content -LiteralPath $versionFile -Raw -Encoding UTF8).TrimEnd()
+$after = Read-SetupVersion 'unknown'
 Write-Output "`n==> 更新完成：$before -> $after"
 if ($before -notin @('none', 'unknown') -and $before -ne $after) {
     Write-Output "這次的變更：https://github.com/woodengrass/skills/compare/$before...$after"

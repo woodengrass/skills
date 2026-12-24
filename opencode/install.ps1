@@ -116,10 +116,8 @@ if ($Link) {
     $version = if (Test-Path -LiteralPath (Join-Path $repo '.git')) { & git -C $repo rev-parse --verify HEAD } else { 'unknown' }
     if ($LASTEXITCODE -ne 0) { $version = 'unknown' }
 }
-if (!(Test-Path -LiteralPath $versionFile) -or (Get-Content -LiteralPath $versionFile -Raw -Encoding UTF8).TrimEnd() -ne $version) {
-    [IO.File]::WriteAllText($versionFile, "$version`n")
-    $changed = $true
-}
+$versionChanged = !(Test-Path -LiteralPath $versionFile) -or [IO.File]::ReadAllText($versionFile).Trim() -ne $version
+$changed = $changed -or $versionChanged
 if (Get-Item -LiteralPath (Join-Path $target 'opencode.json') -Force -ErrorAction SilentlyContinue) {
     Move-ToBackup 'opencode.json'
     Write-Output "舊的 opencode.json 移到 $backup\opencode.json（OpenCode 會把它和 opencode.jsonc 合併）"
@@ -200,15 +198,26 @@ if ($configuredClaude -ne $claude) {
     if ($LASTEXITCODE -ne 0) { throw '無法設定背景服務的 OPENCODE_CLAUDE_PATH。' }
     $changed = $true
 }
-if ($changed) {
-    if ((Invoke-ServiceStart restart) -ne 0) { Invoke-ServiceStart start | Out-Null }
+if ($changed -and (Invoke-ServiceStart restart) -ne 0) {
+    if ((Invoke-ServiceStart start) -ne 0) { throw 'OpenCode 背景服務重啟及啟動都失敗。' }
 }
-if (((& $openCode service status) -join "`n").Trim() -eq 'stopped') { Invoke-ServiceStart start | Out-Null }
-& $openCode service status
+$status = ((& $openCode service status) -join "`n").Trim()
+if (!$changed -and $LASTEXITCODE -eq 0 -and $status -eq 'stopped') {
+    if ((Invoke-ServiceStart start) -ne 0) { throw 'OpenCode 背景服務啟動失敗。' }
+    $status = ((& $openCode service status) -join "`n").Trim()
+}
+if ($LASTEXITCODE -ne 0 -or !$status -or $status -eq 'stopped') {
+    throw "OpenCode 背景服務未能啟動（狀態：$status）。"
+}
+$status
 
 Say '外掛自我檢查'
 foreach ($name in @(foreach ($dir in $plugins) { "plugins/$($dir.Name)" }) + @('scripts')) {
     $path = Join-Path $target $name
+    if (!(Test-Path -LiteralPath $path -PathType Container)) {
+        Write-Output "略過：$name（目錄已移除或不存在）"
+        continue
+    }
     Push-Location -LiteralPath $path
     try {
         # Windows PowerShell turns redirected native stderr (Bun's test summary) into error records.
@@ -233,6 +242,8 @@ try {
     }
 } finally { Pop-Location }
 $listing
+
+if ($versionChanged) { [IO.File]::WriteAllText($versionFile, "$version`n") }
 
 Say '還需要你手動做的事'
 Write-Output @'
