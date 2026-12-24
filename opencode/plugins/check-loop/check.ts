@@ -59,7 +59,8 @@ export function tail(text: string, keep = KEEP): string {
 
 export function runCheck(command: string, cwd: string, timeoutMs: number): Promise<CheckResult> {
   return new Promise((done) => {
-    const child = spawn(command, { cwd, shell: true, stdio: ["ignore", "pipe", "pipe"], detached: true });
+    const windows = process.platform === "win32";
+    const child = spawn(command, { cwd, shell: true, stdio: ["ignore", "pipe", "pipe"], detached: !windows, windowsHide: true });
     let output = "";
     const add = (chunk: Buffer) => {
       output += chunk.toString("utf8");
@@ -70,8 +71,13 @@ export function runCheck(command: string, cwd: string, timeoutMs: number): Promi
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
+      if (child.pid === undefined) return;
+      if (windows) {
+        spawnSync("taskkill.exe", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+        return;
+      }
       try {
-        process.kill(-child.pid!, "SIGKILL"); // the whole process group, not only the shell
+        process.kill(-child.pid, "SIGKILL"); // the whole process group, not only the shell
       } catch {}
     }, timeoutMs);
     child.on("error", (error) => {
