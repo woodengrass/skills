@@ -198,11 +198,9 @@ if ($configuredClaude -ne $claude) {
     if ($LASTEXITCODE -ne 0) { throw '無法設定背景服務的 OPENCODE_CLAUDE_PATH。' }
     $changed = $true
 }
-if ($changed -and (Invoke-ServiceStart restart) -ne 0) {
-    if ((Invoke-ServiceStart start) -ne 0) { throw 'OpenCode 背景服務重啟及啟動都失敗。' }
-}
+if ($changed) { Invoke-ServiceStart restart | Out-Null }
 $status = ((& $openCode service status) -join "`n").Trim()
-if (!$changed -and $LASTEXITCODE -eq 0 -and $status -eq 'stopped') {
+if ($LASTEXITCODE -eq 0 -and $status -eq 'stopped') {
     if ((Invoke-ServiceStart start) -ne 0) { throw 'OpenCode 背景服務啟動失敗。' }
     $status = ((& $openCode service status) -join "`n").Trim()
 }
