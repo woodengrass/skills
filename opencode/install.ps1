@@ -178,6 +178,14 @@ if (($env:Path -split ';').TrimEnd('\') -contains $claudeBin.TrimEnd('\')) {
 }
 
 Say '背景服務'
+function Invoke-ServiceStart($Action) {
+    # A service launched on the caller's pipes can keep them open after the installer exits.
+    $process = Start-Process -FilePath $openCode -ArgumentList 'service', $Action -WindowStyle Hidden -PassThru
+    # Wait for the CLI, not the background service it spawned.
+    $process.WaitForExit()
+    $process.ExitCode
+}
+
 $configuredClaude = ((& $openCode service get env OPENCODE_CLAUDE_PATH) -join "`n").Trim()
 if ($LASTEXITCODE -ne 0) { throw '無法讀取背景服務的 OPENCODE_CLAUDE_PATH。' }
 if ($configuredClaude -ne $claude) {
@@ -186,10 +194,9 @@ if ($configuredClaude -ne $claude) {
     $changed = $true
 }
 if ($changed) {
-    & $openCode service restart | Out-Null
-    if ($LASTEXITCODE -ne 0) { & $openCode service start | Out-Null }
+    if ((Invoke-ServiceStart restart) -ne 0) { Invoke-ServiceStart start | Out-Null }
 }
-if (((& $openCode service status) -join "`n").Trim() -eq 'stopped') { & $openCode service start | Out-Null }
+if (((& $openCode service status) -join "`n").Trim() -eq 'stopped') { Invoke-ServiceStart start | Out-Null }
 & $openCode service status
 
 Say '外掛自我檢查'
