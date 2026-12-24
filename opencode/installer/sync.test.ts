@@ -110,6 +110,30 @@ describe("update", () => {
     expect(get(join(target, "roles", "custom.md"))).toBe("my agent\n");
   });
 
+  test("a local addition stays in place when upstream starts shipping the same path", () => {
+    const path = join("roles", "reviewer.md");
+    put(join(target, path), "mine\nb\nc\nd\ne\n");
+    put(join(src, path), "theirs\nb\nc\nd\ne\n");
+    const b2 = join(root, "b2");
+    expect(run(false, b2)).toEqual(["roles/reviewer.md conflict"]);
+    expect(get(join(target, path))).toBe("mine\nb\nc\nd\ne\n");
+    expect(get(join(b2, "new", path))).toBe("theirs\nb\nc\nd\ne\n");
+
+    put(join(src, path), "theirs\nb\nc\nd\nE\n");
+    const b3 = join(root, "b3");
+    expect(run(false, b3)).toEqual(["roles/reviewer.md conflict"]);
+    expect(get(join(target, path))).toBe("mine\nb\nc\nd\ne\n");
+    expect(get(join(b3, "new", path))).toBe("theirs\nb\nc\nd\nE\n");
+  });
+
+  test("a config emptied while the base remains gets the full setup", () => {
+    rmSync(target, { recursive: true });
+    mkdirSync(join(target, "plugins"), { recursive: true });
+    expect(run(false, join(root, "b2"))).toEqual(["AGENTS.md added", "roles/lead.md added"]);
+    expect(get(join(target, "AGENTS.md"))).toBe("rules v1\n");
+    expect(get(join(target, "roles", "lead.md"))).toBe("a\nb\nc\nd\ne\n");
+  });
+
   test("a file removed upstream is moved to the backup when untouched, kept when edited", () => {
     put(join(src, "roles", "extra.md"), "x\n");
     put(join(src, "roles", "other.md"), "y\n");
