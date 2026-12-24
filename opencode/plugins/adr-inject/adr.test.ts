@@ -55,8 +55,9 @@ describe("toolPaths", () => {
 
 describe("resolvePath", () => {
   test("resolves relative paths against the session directory", () => {
-    expect(resolvePath("src/a.ts", "/work")).toBe("/work/src/a.ts");
-    expect(resolvePath("/abs/a.ts", "/work")).toBe("/abs/a.ts");
+    const absolute = join(repo, "other", "a.ts");
+    expect(resolvePath("src/a.ts", repo)).toBe(join(repo, "src", "a.ts"));
+    expect(resolvePath(absolute, join(repo, "src"))).toBe(absolute);
   });
 
   test("skips skill URIs and empty paths", () => {

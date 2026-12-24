@@ -139,6 +139,15 @@ test("merge returns undefined on overlapping changes", () => {
   expect(merge(Buffer.from("x\n"), b, Buffer.from("n\n"))?.toString()).toBe("n\n");
 });
 
+test.if(process.platform === "win32")("merges edits from an LF editor and a CRLF checkout", () => {
+  put(join(src, "roles", "lead.md"), "a\r\nb\r\nc\r\nd\r\ne\r\n");
+  run();
+  put(join(target, "roles", "lead.md"), "A\nb\nc\nd\ne\n");
+  put(join(src, "roles", "lead.md"), "a\r\nb\r\nc\r\nd\r\nE\r\n");
+  expect(run(false, join(root, "b2"))).toEqual(["roles/lead.md merged"]);
+  expect(get(join(target, "roles", "lead.md"))).toBe("A\nb\nc\nd\nE\n");
+});
+
 test("a link moved aside after an earlier install is still replaced by the full setup", () => {
   run();
   const clone = join(root, "clone");
