@@ -27,7 +27,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$clone\opencode\install
 兩個安裝程式依序完成以下步驟：
 1. 檢查 git、node、npm、npx、bun 是否已安裝。
 2. 沒有 OpenCode 就裝最新的 V2，已經有 V2 就不動版本；裝的是 V1 會停下來。沒有 Claude Code 就安裝。
-3. 把 agents、roles、plugins、scripts、設定檔、`opencode/AGENTS.md` 和 `skill/` 逐檔複製到 `~/.config/opencode`。第一次安裝時，原本就有、內容不同的檔案移到 `~/.config/opencode.backup-<時間>/`。之後每次更新都會保留你在 `~/.config/opencode` 裡改過或新增的檔案：你沒改過的換成新版；只有你改過的保留；兩邊都改了、但改的地方不重疊就自動合併；改到同一處就保留你的版本，新版本放在備份資料夾的 `new/` 底下讓你自己比對。判斷依據是上次安裝的內容，存在 `~/.local/share/opencode-setup/base`。舊的 `opencode.json` 也移到備份（OpenCode 會把它和 `opencode.jsonc` 合併）。其他檔案（本機外掛、`service.json`）不會動到。
+3. 把 agents、roles、plugins、scripts、設定檔、`opencode/AGENTS.md` 和 `skill/` 逐檔複製到 `~/.config/opencode`。第一次安裝時，原本就有、內容不同的檔案移到 `~/.config/opencode.backup-<時間>/`。之後每次更新都會保留你在 `~/.config/opencode` 裡改過或新增的檔案：你沒改過的換成新版；只有你改過的保留；兩邊都改了、但改的地方不重疊就自動合併；改到同一處就保留你的版本，新版本放在備份資料夾的 `new/` 底下讓你自己比對。若新版也新增了你自己的檔案路徑、但內容不同，一樣保留你的版本並把新版放到 `new/`；往後更新也會保留，直到兩邊內容相同。判斷依據是記在 `~/.local/share/opencode-setup/base` 的前一版內容。若整個設定資料夾已清空、刪除，或改用空的設定資料夾，就算還有 base 也會重新複製整套設定；如果設定資料夾裡還有其他內容，個別刪除的檔案或外掛目錄會維持刪除。舊的 `opencode.json` 也移到備份（OpenCode 會把它和 `opencode.jsonc` 合併）。其他檔案（本機外掛、`service.json`）不會動到。
 4. 把 `~/.local/bin` 加進 PATH。
 5. 設定背景服務的環境變數。
 6. 列出不屬於這套設定的外掛，標出 V1 這類 V2 不支援的，讓你決定要不要刪。
