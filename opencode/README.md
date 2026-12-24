@@ -19,10 +19,10 @@ git clone https://github.com/woodengrass/skills.git /tmp/skills && /tmp/skills/o
 ```powershell
 $clone = Join-Path $env:TEMP ("skills-" + [guid]::NewGuid())
 git clone https://github.com/woodengrass/skills.git $clone
-& "$clone\opencode\install.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$clone\opencode\install.ps1"
 ```
 
-複製安裝完成後可以刪除 `$clone`。Windows 預設裝到 `%USERPROFILE%\.config\opencode`，上次安裝的內容存在 `%USERPROFILE%\.local\share\opencode-setup\base`。Windows 使用者的 PATH 會加上 Claude Code 的資料夾（預設 `%USERPROFILE%\.local\bin`），新開終端機後生效。
+`-ExecutionPolicy Bypass` 只套用到這次啟動的 PowerShell。複製安裝完成後可以刪除 `$clone`。Windows 預設裝到 `%USERPROFILE%\.config\opencode`，上次安裝的內容存在 `%USERPROFILE%\.local\share\opencode-setup\base`。Windows 使用者的 PATH 會加上 Claude Code 的資料夾（預設 `%USERPROFILE%\.local\bin`），新開終端機後生效。安裝後請使用 `opencode.cmd`（例如 `opencode.cmd mcp list`），以免 PowerShell 選到受執行原則限制的 npm `.ps1`。
 
 兩個安裝程式依序完成以下步驟：
 1. 檢查 git、node、npm、npx、bun 是否已安裝。
@@ -46,14 +46,14 @@ curl -fsSL https://raw.githubusercontent.com/woodengrass/skills/main/opencode/up
 Windows PowerShell：
 
 ```powershell
-& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/woodengrass/skills/main/opencode/update.ps1').Content.TrimStart([char]0xFEFF)))
+& ([scriptblock]::Create([Text.Encoding]::UTF8.GetString((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/woodengrass/skills/main/opencode/update.ps1').RawContentStream.ToArray()).TrimStart([char]0xFEFF)))
 ```
 
 更新程式會比對這台的版本（記在 `~/.config/opencode/.setup-version`）和 GitHub 上 main 的最新 commit：一樣就直接結束；不一樣就 clone 到暫存資料夾、執行安裝、刪掉暫存資料夾，最後印出新舊版本和 GitHub 上的變更連結。加 `--force`（Mac）或 `-Force`（Windows）會在版本相同時也重跑安裝。更新可能重啟背景服務，正在跑的 session 會被打斷。
 
 注意：這會直接裝上 main 當下的內容，推到 main 的東西下次更新就會到每台電腦。
 
-在用來修改這套設定的電腦上，改用 `install.sh --link`（Mac）或 `install.ps1 -Link`（Windows；請在系統管理員 PowerShell 執行以建立 symlink）。`~/.config/opencode` 裡由這套設定管理的項目會連到 clone，所以 clone 要留著；在 repo 裡改的內容立即生效，`git pull` 就是更新。
+在用來修改這套設定的電腦上，Mac 改用 `install.sh --link`；Windows 請在系統管理員 PowerShell 執行上述安裝指令，並在末尾加 `-Link` 以建立 symlink。`~/.config/opencode` 裡由這套設定管理的項目會連到 clone，所以 clone 要留著；在 repo 裡改的內容立即生效，`git pull` 就是更新。
 
 ## 裡面有什麼
 

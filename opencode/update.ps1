@@ -25,7 +25,8 @@ try {
     $clone = Join-Path $tmp 'skills'
     & git clone -q --depth 1 --branch main $repoUrl $clone
     if ($LASTEXITCODE -ne 0) { throw "無法 clone $repoUrl。" }
-    & (Join-Path $clone 'opencode\install.ps1')
+    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $clone 'opencode\install.ps1')
+    if ($LASTEXITCODE -ne 0) { throw "安裝失敗，未完成更新（結束碼：$LASTEXITCODE）。" }
 } finally {
     Remove-Item -LiteralPath $tmp -Recurse -Force
 }

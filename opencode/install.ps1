@@ -45,7 +45,7 @@ $openCode = $openCode.Source
 $current = ((& $openCode --version) -join "`n").Trim()
 if ($LASTEXITCODE -ne 0 -or $current -notmatch '(?m)^\D*(\d+)\.') { throw "無法讀取 OpenCode 版本：$current" }
 if ([int]$Matches[1] -lt 2) {
-    throw "這台裝的是 OpenCode V1（$current）。這套設定只支援 V2。要換成 V2，請先執行 npm uninstall -g opencode-ai；不要用 opencode uninstall，以免刪除對話和設定。"
+    throw "這台裝的是 OpenCode V1（$current）。這套設定只支援 V2。要換成 V2，請先執行 npm.cmd uninstall -g opencode-ai；不要用 opencode uninstall，以免刪除對話和設定。"
 }
 Write-Output "已安裝：$current，不更動版本"
 
@@ -53,7 +53,14 @@ Say 'Claude Code（lead 透過它執行）'
 $claude = if ($env:OPENCODE_CLAUDE_PATH) { $env:OPENCODE_CLAUDE_PATH } else { Join-Path $env:USERPROFILE '.local\bin\claude.exe' }
 if (!(Test-Path -LiteralPath $claude -PathType Leaf)) {
     if ($env:OPENCODE_CLAUDE_PATH) { throw "找不到 OPENCODE_CLAUDE_PATH 指定的 Claude Code：$claude" }
-    & ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://claude.ai/install.ps1').Content))
+    $claudeInstaller = Join-Path ([IO.Path]::GetTempPath()) "claude-install-$([guid]::NewGuid()).ps1"
+    try {
+        Invoke-WebRequest -UseBasicParsing -Uri 'https://claude.ai/install.ps1' -OutFile $claudeInstaller
+        & (Join-Path $PSHOME 'powershell.exe') -NoProfile -ExecutionPolicy Bypass -File $claudeInstaller
+        if ($LASTEXITCODE -ne 0) { throw "安裝 Claude Code 失敗（結束碼：$LASTEXITCODE）。" }
+    } finally {
+        if (Test-Path -LiteralPath $claudeInstaller) { Remove-Item -LiteralPath $claudeInstaller }
+    }
     if (!(Test-Path -LiteralPath $claude -PathType Leaf)) { throw "安裝 Claude Code 失敗：找不到 $claude。" }
 }
 $claudeVersion = (& $claude --version) -join "`n"
@@ -229,11 +236,11 @@ $listing
 
 Say '還需要你手動做的事'
 Write-Output @'
-1. 登入 Claude Code：              claude auth login
-2. 連接 OpenCode 的 Claude Agent：  opencode auth login claude-agent（未連接時，lead 會改用其他模型）
-3. 登入 OpenAI（ChatGPT 訂閱）：     opencode auth login openai
-4. 登入 OpenCode Go：               opencode auth login opencode-go
+1. 登入 Claude Code：              claude.exe auth login
+2. 連接 OpenCode 的 Claude Agent：  opencode.cmd auth login claude-agent（未連接時，lead 會改用其他模型）
+3. 登入 OpenAI（ChatGPT 訂閱）：     opencode.cmd auth login openai
+4. 登入 OpenCode Go：               opencode.cmd auth login opencode-go
 5. 只屬於這台電腦的 MCP（例如 JetBrains），寫成 ~/.config/opencode/plugins/ 下的本機外掛，見 opencode/README.md。
 6. 想讓某個專案在 agent 收尾時自動跑 check，見 opencode/README.md 的「check-loop」。
-7. 之後要更新：& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/woodengrass/skills/main/opencode/update.ps1').Content.TrimStart([char]0xFEFF)))
+7. 之後要更新：& ([scriptblock]::Create([Text.Encoding]::UTF8.GetString((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/woodengrass/skills/main/opencode/update.ps1').RawContentStream.ToArray()).TrimStart([char]0xFEFF)))
 '@
