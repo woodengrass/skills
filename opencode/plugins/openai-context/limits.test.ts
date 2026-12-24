@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 import { catalogLimits, defaultDatabasePath, newestCatalogKey, readCatalogLimits, restoredLimit } from "./limits.ts";
 
@@ -105,6 +105,6 @@ describe("readCatalogLimits", () => {
   });
 
   test("database path follows XDG_DATA_HOME", () => {
-    expect(defaultDatabasePath({ XDG_DATA_HOME: "/x" })).toBe("/x/opencode/opencode.db");
+    expect(defaultDatabasePath({ XDG_DATA_HOME: dir })).toBe(`${dir}${sep}opencode${sep}opencode.db`);
   });
 });

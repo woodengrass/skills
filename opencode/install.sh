@@ -164,6 +164,7 @@ echo "$listing"
 say "還需要你手動做的事"
 cat <<'EOF'
 1. 登入 Claude Code：              ~/.local/bin/claude auth login
+   連接 OpenCode 的 Claude Agent：  opencode auth login claude-agent（未連接時，lead 會改用其他模型）
 2. 登入 OpenAI（ChatGPT 訂閱）：     opencode auth login openai
 3. 登入 OpenCode Go：               opencode auth login opencode-go
 4. 只屬於這台電腦的 MCP（例如 Xcode、JetBrains），寫成 ~/.config/opencode/plugins/ 下的本機外掛，見 opencode/README.md。

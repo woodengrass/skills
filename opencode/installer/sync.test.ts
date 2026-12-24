@@ -17,6 +17,8 @@ const items = (): Item[] => [
 ];
 const run = (keepUnknown = false, backupDir = backup) =>
   sync(items(), { target, base, backup: backupDir, keepUnknown }).map((e) => `${e.path} ${e.what}`).sort();
+const linkDirectory = (source: string, dest: string) =>
+  symlinkSync(source, dest, process.platform === "win32" ? "junction" : "dir");
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "sync-"));
@@ -46,7 +48,7 @@ test("a link left by --link is moved aside, so nothing is written into the linke
   const clone = join(root, "clone");
   put(join(clone, "lead.md"), "clone file\n");
   mkdirSync(target, { recursive: true });
-  symlinkSync(clone, join(target, "roles"));
+  linkDirectory(clone, join(target, "roles"));
   expect(run()).toContain("roles replaced");
   expect(lstatSync(join(target, "roles")).isSymbolicLink()).toBe(false);
   expect(get(join(target, "roles", "lead.md"))).toBe("a\nb\nc\nd\ne\n");
@@ -108,6 +110,30 @@ describe("update", () => {
     expect(get(join(target, "roles", "custom.md"))).toBe("my agent\n");
   });
 
+  test("a local addition stays in place when upstream starts shipping the same path", () => {
+    const path = join("roles", "reviewer.md");
+    put(join(target, path), "mine\nb\nc\nd\ne\n");
+    put(join(src, path), "theirs\nb\nc\nd\ne\n");
+    const b2 = join(root, "b2");
+    expect(run(false, b2)).toEqual(["roles/reviewer.md conflict"]);
+    expect(get(join(target, path))).toBe("mine\nb\nc\nd\ne\n");
+    expect(get(join(b2, "new", path))).toBe("theirs\nb\nc\nd\ne\n");
+
+    put(join(src, path), "theirs\nb\nc\nd\nE\n");
+    const b3 = join(root, "b3");
+    expect(run(false, b3)).toEqual(["roles/reviewer.md conflict"]);
+    expect(get(join(target, path))).toBe("mine\nb\nc\nd\ne\n");
+    expect(get(join(b3, "new", path))).toBe("theirs\nb\nc\nd\nE\n");
+  });
+
+  test("a config emptied while the base remains gets the full setup", () => {
+    rmSync(target, { recursive: true });
+    mkdirSync(join(target, "plugins"), { recursive: true });
+    expect(run(false, join(root, "b2"))).toEqual(["AGENTS.md added", "roles/lead.md added"]);
+    expect(get(join(target, "AGENTS.md"))).toBe("rules v1\n");
+    expect(get(join(target, "roles", "lead.md"))).toBe("a\nb\nc\nd\ne\n");
+  });
+
   test("a file removed upstream is moved to the backup when untouched, kept when edited", () => {
     put(join(src, "roles", "extra.md"), "x\n");
     put(join(src, "roles", "other.md"), "y\n");
@@ -139,12 +165,21 @@ test("merge returns undefined on overlapping changes", () => {
   expect(merge(Buffer.from("x\n"), b, Buffer.from("n\n"))?.toString()).toBe("n\n");
 });
 
+test.if(process.platform === "win32")("merges edits from an LF editor and a CRLF checkout", () => {
+  put(join(src, "roles", "lead.md"), "a\r\nb\r\nc\r\nd\r\ne\r\n");
+  run();
+  put(join(target, "roles", "lead.md"), "A\nb\nc\nd\ne\n");
+  put(join(src, "roles", "lead.md"), "a\r\nb\r\nc\r\nd\r\nE\r\n");
+  expect(run(false, join(root, "b2"))).toEqual(["roles/lead.md merged"]);
+  expect(get(join(target, "roles", "lead.md"))).toBe("A\nb\nc\nd\nE\n");
+});
+
 test("a link moved aside after an earlier install is still replaced by the full setup", () => {
   run();
   const clone = join(root, "clone");
   put(join(clone, "lead.md"), "clone file\n");
   rmSync(join(target, "roles"), { recursive: true });
-  symlinkSync(clone, join(target, "roles"));
+  linkDirectory(clone, join(target, "roles"));
   expect(run()).toEqual(["roles replaced", "roles/lead.md added"]);
   expect(get(join(target, "roles", "lead.md"))).toBe("a\nb\nc\nd\ne\n");
 });

@@ -1,18 +1,21 @@
 // Copies the setup into ~/.config/opencode file by file without losing local edits.
 //
-// It keeps a copy of what it last installed (the base). For each file:
+// It keeps a copy of the previous upstream version (the base). For each file:
 // - unchanged locally since the last install: replaced with the new version;
 // - changed locally, unchanged upstream: kept;
 // - changed on both sides: merged with `git merge-file` when the changes do not overlap; otherwise the local
-//   file is kept and the new version is saved under the backup folder for the user to compare;
-// - added locally: never touched;
+//   file is kept and the new version is saved under new/ in the backup folder for the user to compare;
+// - added locally: kept; if upstream adds a different file at the same path, save it under new/ and
+//   leave it out of the base so the next update still treats the files as independent;
+// - deleted locally: stays deleted; if upstream changes it, the new version is saved under new/;
 // - removed upstream: moved to the backup folder if unchanged locally, otherwise kept.
 // Without a base (the first install), a differing file is moved to the backup folder and replaced, as before,
 // unless `--keep-unknown` is given (an update of a copy made before bases were kept): then it is kept.
+// An empty config directory starts fresh even if a base remains.
 import { spawnSync } from "node:child_process";
 import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 
 export type Item = { dest: string; src: string };
 export type Options = { target: string; base: string; backup: string; keepUnknown: boolean };
@@ -27,6 +30,7 @@ const isLink = (path: string) => {
 };
 const read = (path: string) => (existsSync(path) && statSync(path).isFile() ? readFileSync(path) : undefined);
 const same = (a?: Buffer, b?: Buffer) => a !== undefined && b !== undefined && a.equals(b);
+const lf = (bytes: Buffer) => Buffer.from(bytes.toString("latin1").replaceAll("\r\n", "\n"), "latin1");
 
 function files(root: string): string[] {
   if (!existsSync(root)) return [];
@@ -55,18 +59,32 @@ function moveTo(from: string, to: string) {
   renameSync(from, to);
 }
 
+function isEmptyTarget(target: string): boolean {
+  if (!existsSync(target)) return true;
+  // The installers create plugins/ before syncing; a version marker alone is not a setup.
+  return readdirSync(target, { withFileTypes: true }).every((entry) =>
+    (entry.name === ".setup-version" && entry.isFile()) ||
+    (entry.name === "plugins" && entry.isDirectory() && readdirSync(join(target, "plugins")).length === 0),
+  );
+}
+
 // Three-way text merge; undefined when the changes overlap.
 export function merge(local: Buffer, base: Buffer, incoming: Buffer): Buffer | undefined {
   const dir = join(tmpdir(), `opencode-sync-${process.pid}-${Math.random().toString(36).slice(2)}`);
   mkdirSync(dir);
   try {
     const [l, b, n] = ["local", "base", "new"].map((name) => join(dir, name));
-    writeFileSync(l, local);
-    writeFileSync(b, base);
-    writeFileSync(n, incoming);
+    const windows = process.platform === "win32";
+    writeFileSync(l, windows ? lf(local) : local);
+    writeFileSync(b, windows ? lf(base) : base);
+    writeFileSync(n, windows ? lf(incoming) : incoming);
     // The default output cap (1 MiB) cuts the merge short without an error, so allow far more.
     const result = spawnSync("git", ["merge-file", "-p", l, b, n], { maxBuffer: 1 << 30 });
-    return result.status === 0 && result.error === undefined ? result.stdout : undefined;
+    if (result.status !== 0 || result.error !== undefined) return undefined;
+    // Keep the editor's line endings instead of letting an autocrlf checkout create a false conflict.
+    if (windows && local.includes("\r\n") && !/(?<!\r)\n/.test(local.toString("latin1")))
+      return Buffer.from(result.stdout.toString("latin1").replaceAll("\n", "\r\n"), "latin1");
+    return result.stdout;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -74,6 +92,10 @@ export function merge(local: Buffer, base: Buffer, incoming: Buffer): Buffer | u
 
 export function sync(items: Item[], options: Options): Event[] {
   const events: Event[] = [];
+  const keepUnknown = options.keepUnknown || existsSync(options.base);
+  if (isEmptyTarget(options.target)) rmSync(options.base, { recursive: true, force: true });
+  // Record the start of a sync even if it stops before the first item's base is written.
+  mkdirSync(options.base, { recursive: true });
   for (const item of items) {
     // A link left by --link would make every write land in the linked clone, so it is moved aside first.
     // Nothing local is left after that, so the base no longer describes it and the item is installed afresh.
@@ -86,8 +108,9 @@ export function sync(items: Item[], options: Options): Event[] {
     const at = (root: string, file: string) => (file === "" ? join(root, item.dest) : join(root, item.dest, file));
     const isFile = existsSync(item.src) && statSync(item.src).isFile();
     const names = new Set([...files(item.src), ...files(join(options.base, item.dest))]);
+    const withoutCommonBase = new Set<string>();
     for (const file of names) {
-      const label = file === "" ? item.dest : join(item.dest, file);
+      const label = (file === "" ? item.dest : join(item.dest, file)).split(sep).join("/");
       const srcPath = isFile ? item.src : join(item.src, file);
       const localPath = at(options.target, file);
       const backupPath = at(options.backup, file);
@@ -108,9 +131,10 @@ export function sync(items: Item[], options: Options): Event[] {
       }
       if (B === undefined) {
         if (N === undefined) continue;
-        if (options.keepUnknown) {
+        if (keepUnknown) {
           write(at(join(options.backup, "new"), file), N);
           events.push({ path: label, what: "conflict" });
+          withoutCommonBase.add(srcPath);
         } else {
           moveTo(localPath, backupPath);
           write(localPath, N, srcPath);
@@ -143,12 +167,15 @@ export function sync(items: Item[], options: Options): Event[] {
         events.push({ path: label, what: "conflict" });
       }
     }
-    // The base becomes what this install delivered.
+    // Without a common ancestor, saving the incoming copy aside does not make it one.
     const basePath = join(options.base, item.dest);
     rmSync(basePath, { recursive: true, force: true });
     if (existsSync(item.src)) {
       mkdirSync(dirname(basePath), { recursive: true });
-      cpSync(item.src, basePath, { recursive: true, filter: (path) => !path.includes("node_modules") });
+      cpSync(item.src, basePath, {
+        recursive: true,
+        filter: (path) => !path.includes("node_modules") && !withoutCommonBase.has(path),
+      });
     }
   }
   return events;
