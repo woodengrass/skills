@@ -4,16 +4,28 @@
 
 `opencode/AGENTS.md` 是根目錄 `AGENTS.md` 的 OpenCode 版：ADR 由外掛自動放進指示，第二意見找 advisor subagent，另外多一條「同一個沒驗證的說法只算一個來源」。改根目錄那份時，記得看這份要不要跟著改。
 
-## 安裝（Mac）
+## 安裝（Mac 和 Windows）
 
-最簡單的方式是把根目錄 README 的安裝 prompt 貼給 coding agent，選「OpenCode V2 setup」。agent 會問你要裝什麼，把 repo clone 到暫存資料夾、執行 `install.sh`，裝完再刪掉。也可以自己執行：
+最簡單的方式是把根目錄 README 的安裝 prompt 貼給 coding agent，選「OpenCode V2 setup」。agent 會問你要裝什麼，把 repo clone 到暫存資料夾、執行安裝程式，裝完再刪掉。也可以自己執行。
+
+在 Mac 上：
 
 ```sh
 git clone https://github.com/woodengrass/skills.git /tmp/skills && /tmp/skills/opencode/install.sh && rm -rf /tmp/skills
 ```
 
-`install.sh` 依序完成以下步驟，已經做過的會跳過：
-1. 檢查 git、node、bun 是否已安裝。
+在 Windows 上，用 Windows PowerShell 5.1（不需要 WSL 或 `pwsh`）：
+
+```powershell
+$clone = Join-Path $env:TEMP ("skills-" + [guid]::NewGuid())
+git clone https://github.com/woodengrass/skills.git $clone
+& "$clone\opencode\install.ps1"
+```
+
+複製安裝完成後可以刪除 `$clone`。Windows 預設裝到 `%USERPROFILE%\.config\opencode`，上次安裝的內容存在 `%USERPROFILE%\.local\share\opencode-setup\base`。Windows 使用者的 PATH 會加上 Claude Code 的資料夾（預設 `%USERPROFILE%\.local\bin`），新開終端機後生效。
+
+兩個安裝程式依序完成以下步驟：
+1. 檢查 git、node、npm、npx、bun 是否已安裝。
 2. 沒有 OpenCode 就裝最新的 V2，已經有 V2 就不動版本；裝的是 V1 會停下來。沒有 Claude Code 就安裝。
 3. 把 agents、roles、plugins、scripts、設定檔、`opencode/AGENTS.md` 和 `skill/` 逐檔複製到 `~/.config/opencode`。第一次安裝時，原本就有、內容不同的檔案移到 `~/.config/opencode.backup-<時間>/`。之後每次更新都會保留你在 `~/.config/opencode` 裡改過或新增的檔案：你沒改過的換成新版；只有你改過的保留；兩邊都改了、但改的地方不重疊就自動合併；改到同一處就保留你的版本，新版本放在備份資料夾的 `new/` 底下讓你自己比對。判斷依據是上次安裝的內容，存在 `~/.local/share/opencode-setup/base`。舊的 `opencode.json` 也移到備份（OpenCode 會把它和 `opencode.jsonc` 合併）。其他檔案（本機外掛、`service.json`）不會動到。
 4. 把 `~/.local/bin` 加進 PATH。
@@ -21,19 +33,27 @@ git clone https://github.com/woodengrass/skills.git /tmp/skills && /tmp/skills/o
 6. 列出不屬於這套設定的外掛，標出 V1 這類 V2 不支援的，讓你決定要不要刪。
 7. 跑外掛測試，並列出 MCP 狀態。
 
+如果 Windows 已安裝 npm 版 OpenCode V1，並且你決定要換成 V2，先執行 `npm.cmd uninstall -g opencode-ai`，再重跑安裝。不要用 `opencode uninstall`，它預設會刪除對話與設定。Windows 的 lead 需要 Claude Code 2.1.248 以上；如果安裝程式提示版本太舊，請執行它印出的 `claude.exe update` 指令。
+
 ## 更新
 
-在用複製方式安裝的電腦上執行：
+在用複製方式安裝的電腦上執行。Mac：
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/woodengrass/skills/main/opencode/update.sh | sh
 ```
 
-它會比對這台的版本（記在 `~/.config/opencode/.setup-version`）和 GitHub 上 main 的最新 commit：一樣就直接結束；不一樣就 clone 到暫存資料夾、執行 `install.sh`、刪掉暫存資料夾，最後印出新舊版本和 GitHub 上的變更連結。加 `--force` 會在版本相同時也重裝一次。更新會重啟背景服務，正在跑的 session 會被打斷。
+Windows PowerShell：
+
+```powershell
+& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/woodengrass/skills/main/opencode/update.ps1').Content.TrimStart([char]0xFEFF)))
+```
+
+更新程式會比對這台的版本（記在 `~/.config/opencode/.setup-version`）和 GitHub 上 main 的最新 commit：一樣就直接結束；不一樣就 clone 到暫存資料夾、執行安裝、刪掉暫存資料夾，最後印出新舊版本和 GitHub 上的變更連結。加 `--force`（Mac）或 `-Force`（Windows）會在版本相同時也重跑安裝。更新可能重啟背景服務，正在跑的 session 會被打斷。
 
 注意：這會直接裝上 main 當下的內容，推到 main 的東西下次更新就會到每台電腦。
 
-在用來修改這套設定的電腦上，改用 `install.sh --link`：`~/.config/opencode` 會用 symlink 指向 clone，所以 clone 要留著；在 repo 裡改的內容立即生效，`git pull` 就是更新。
+在用來修改這套設定的電腦上，改用 `install.sh --link`（Mac）或 `install.ps1 -Link`（Windows；請在系統管理員 PowerShell 執行以建立 symlink）。`~/.config/opencode` 裡由這套設定管理的項目會連到 clone，所以 clone 要留著；在 repo 裡改的內容立即生效，`git pull` 就是更新。
 
 ## 裡面有什麼
 
@@ -51,7 +71,7 @@ curl -fsSL https://raw.githubusercontent.com/woodengrass/skills/main/opencode/up
 | `plugins/claude-context` | OpenCode 內建規則會把 Claude 的上下文壓到 432K。這個外掛把 Claude Agent 模型改回 Claude Code 回報的值（目前多為 1M），只會調高 |
 | `plugins/check-loop` | agent 收尾時自動跑專案的 check，失敗就把輸出送回給 agent。只在有 `.opencode/check-loop.json` 的專案生效，見下方 |
 | `plugins/language` | 在頂層 session 的每則使用者訊息後面加一句「用這個語言回覆使用者」，長 session 才不會飄回英文。subagent 不加，它們的報告是給 lead 看的。語言在 `plugins/language/language.json` 改，每次請求都會重讀，不用重啟；值留空就關掉 |
-| `scripts/usage-report.ts` | 用量報告：`bun ~/.config/opencode/scripts/usage-report.ts --days 14` |
+| `scripts/usage-report.ts` | 用量報告：Mac `bun ~/.config/opencode/scripts/usage-report.ts --days 14`；Windows `bun "$env:USERPROFILE\.config\opencode\scripts\usage-report.ts" --days 14` |
 
 只在各台電腦上、不進 repo 的檔案（都在 `~/.config/opencode/`）：
 - `service.json`：背景服務的密碼和環境變數，每台電腦各自產生。
