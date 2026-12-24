@@ -12,7 +12,7 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 
 export type Item = { dest: string; src: string };
 export type Options = { target: string; base: string; backup: string; keepUnknown: boolean };
@@ -27,6 +27,7 @@ const isLink = (path: string) => {
 };
 const read = (path: string) => (existsSync(path) && statSync(path).isFile() ? readFileSync(path) : undefined);
 const same = (a?: Buffer, b?: Buffer) => a !== undefined && b !== undefined && a.equals(b);
+const lf = (bytes: Buffer) => Buffer.from(bytes.toString("latin1").replaceAll("\r\n", "\n"), "latin1");
 
 function files(root: string): string[] {
   if (!existsSync(root)) return [];
@@ -61,12 +62,17 @@ export function merge(local: Buffer, base: Buffer, incoming: Buffer): Buffer | u
   mkdirSync(dir);
   try {
     const [l, b, n] = ["local", "base", "new"].map((name) => join(dir, name));
-    writeFileSync(l, local);
-    writeFileSync(b, base);
-    writeFileSync(n, incoming);
+    const windows = process.platform === "win32";
+    writeFileSync(l, windows ? lf(local) : local);
+    writeFileSync(b, windows ? lf(base) : base);
+    writeFileSync(n, windows ? lf(incoming) : incoming);
     // The default output cap (1 MiB) cuts the merge short without an error, so allow far more.
     const result = spawnSync("git", ["merge-file", "-p", l, b, n], { maxBuffer: 1 << 30 });
-    return result.status === 0 && result.error === undefined ? result.stdout : undefined;
+    if (result.status !== 0 || result.error !== undefined) return undefined;
+    // Keep the editor's line endings instead of letting an autocrlf checkout create a false conflict.
+    if (windows && local.includes("\r\n") && !/(?<!\r)\n/.test(local.toString("latin1")))
+      return Buffer.from(result.stdout.toString("latin1").replaceAll("\n", "\r\n"), "latin1");
+    return result.stdout;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -87,7 +93,7 @@ export function sync(items: Item[], options: Options): Event[] {
     const isFile = existsSync(item.src) && statSync(item.src).isFile();
     const names = new Set([...files(item.src), ...files(join(options.base, item.dest))]);
     for (const file of names) {
-      const label = file === "" ? item.dest : join(item.dest, file);
+      const label = (file === "" ? item.dest : join(item.dest, file)).split(sep).join("/");
       const srcPath = isFile ? item.src : join(item.src, file);
       const localPath = at(options.target, file);
       const backupPath = at(options.backup, file);

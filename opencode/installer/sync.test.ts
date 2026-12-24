@@ -17,6 +17,8 @@ const items = (): Item[] => [
 ];
 const run = (keepUnknown = false, backupDir = backup) =>
   sync(items(), { target, base, backup: backupDir, keepUnknown }).map((e) => `${e.path} ${e.what}`).sort();
+const linkDirectory = (source: string, dest: string) =>
+  symlinkSync(source, dest, process.platform === "win32" ? "junction" : "dir");
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "sync-"));
@@ -46,7 +48,7 @@ test("a link left by --link is moved aside, so nothing is written into the linke
   const clone = join(root, "clone");
   put(join(clone, "lead.md"), "clone file\n");
   mkdirSync(target, { recursive: true });
-  symlinkSync(clone, join(target, "roles"));
+  linkDirectory(clone, join(target, "roles"));
   expect(run()).toContain("roles replaced");
   expect(lstatSync(join(target, "roles")).isSymbolicLink()).toBe(false);
   expect(get(join(target, "roles", "lead.md"))).toBe("a\nb\nc\nd\ne\n");
@@ -153,7 +155,7 @@ test("a link moved aside after an earlier install is still replaced by the full 
   const clone = join(root, "clone");
   put(join(clone, "lead.md"), "clone file\n");
   rmSync(join(target, "roles"), { recursive: true });
-  symlinkSync(clone, join(target, "roles"));
+  linkDirectory(clone, join(target, "roles"));
   expect(run()).toEqual(["roles replaced", "roles/lead.md added"]);
   expect(get(join(target, "roles", "lead.md"))).toBe("a\nb\nc\nd\ne\n");
 });

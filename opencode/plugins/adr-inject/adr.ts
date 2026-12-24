@@ -18,8 +18,9 @@ export function toolPaths(tool: string, input: unknown): string[] {
 
 // Skill URIs and machine-qualified paths are not files in the working tree.
 export function resolvePath(path: string, cwd: string): string | undefined {
+  if (isAbsolute(path)) return path;
   if (path.length === 0 || /^[a-z][a-z0-9+.-]*:/i.test(path)) return undefined;
-  return isAbsolute(path) ? path : resolve(cwd, path);
+  return resolve(cwd, path);
 }
 
 function isDirectory(path: string): boolean {
@@ -70,7 +71,7 @@ function title(text: string): string {
 function label(root: string | undefined, dir: string): string {
   if (root === undefined) return dir;
   const rel = relative(root, dir);
-  return rel === "" ? "the repository root" : rel;
+  return rel === "" ? "the repository root" : rel.split(sep).join("/");
 }
 
 export function renderFull(root: string | undefined, dir: string, files: string[]): string {
