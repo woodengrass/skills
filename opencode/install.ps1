@@ -223,9 +223,10 @@ $listing
 Say '還需要你手動做的事'
 Write-Output @'
 1. 登入 Claude Code：              claude auth login
-2. 登入 OpenAI（ChatGPT 訂閱）：     opencode auth login openai
-3. 登入 OpenCode Go：               opencode auth login opencode-go
-4. 只屬於這台電腦的 MCP（例如 JetBrains），寫成 ~/.config/opencode/plugins/ 下的本機外掛，見 opencode/README.md。
-5. 想讓某個專案在 agent 收尾時自動跑 check，見 opencode/README.md 的「check-loop」。
-6. 之後要更新：& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/woodengrass/skills/main/opencode/update.ps1').Content.TrimStart([char]0xFEFF)))
+2. 連接 OpenCode 的 Claude Agent：  opencode auth login claude-agent（未連接時，lead 會改用其他模型）
+3. 登入 OpenAI（ChatGPT 訂閱）：     opencode auth login openai
+4. 登入 OpenCode Go：               opencode auth login opencode-go
+5. 只屬於這台電腦的 MCP（例如 JetBrains），寫成 ~/.config/opencode/plugins/ 下的本機外掛，見 opencode/README.md。
+6. 想讓某個專案在 agent 收尾時自動跑 check，見 opencode/README.md 的「check-loop」。
+7. 之後要更新：& ([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/woodengrass/skills/main/opencode/update.ps1').Content.TrimStart([char]0xFEFF)))
 '@
