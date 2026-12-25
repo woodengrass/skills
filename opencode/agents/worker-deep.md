@@ -6,6 +6,9 @@ permissions:
   - action: subagent
     resource: "*"
     effect: deny
+  - action: subagent
+    resource: librarian
+    effect: allow
   - action: question
     resource: "*"
     effect: deny
