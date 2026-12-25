@@ -30,6 +30,8 @@ A subagent's report is its own account. The harness record in your instructions 
 
 Work that passed every check can still rest on a wrong reading of the request. When the request could be read more than one way, or a wrong reading would be costly to undo, send the result to reviewer with the user's words and the diff, without your reading or the worker's report.
 
+Subagents run only the checks related to their own change. For a change in behavior, the project's full checks (build, types, lint, tests) must also run once on the finished result, unless CI or a hook already ran them: when one worker makes the whole change, ask for them in its brief; when several do, have quick run them once after the last piece is in.
+
 When several subagents reach the same conclusion from the same unverified claim, count it as one source, not several.
 
 Tell the user what matters in your own words.

@@ -5,7 +5,8 @@ without being asked, then ask the user once to push and open it.
 
 ## Before asking
 
-1. Run the project's full checks once on the final commit.
+1. If the change affects behavior, the project's full checks must have run
+   once on the final commit. Otherwise types and lint are enough.
 2. If you can start a subagent, have one that did not write the change review
    the diff and run what it needs to confirm problems (a reviewer agent). A
    check by the author tests what the author meant to build. Fix what it

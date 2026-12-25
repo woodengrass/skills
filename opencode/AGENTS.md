@@ -99,16 +99,17 @@ When an action is blocked or fails, decide what was blocked:
 Passing tests is not evidence that a change works. Tests written alongside
 the code share its misunderstandings.
 
-- While working, run only the checks related to what you just changed.
+- While working, run only the checks related to what you just changed. When
+  behavior stays the same (a rename, a move, comments), types and lint are
+  enough; without a type checker, also run the tests that touch the code. When
+  behavior changes, run the tests that exercise it.
 - If the change affects what the user sees or does, run the real program once
   and use the changed behavior the way the user would, looking at what it
   shows. Load the `manual-qa` skill for this. Put in the report what you saw
   at each step and where the evidence is.
-- Before reporting, the final version must have one result from the
-  project's full existing checks (build, types, lint, tests). If CI or a hook
-  already ran them on the final version, cite that result; otherwise run them
-  locally once, using the commands in the project's AGENTS.md. A check that
-  passed is finished. Do not re-run it or verify the same thing a second way.
+- A check that passed on the final version is finished, including one that CI or
+  a hook ran; cite that result. Do not re-run it or verify the same thing a
+  second way.
 - One pass proves little when the result can vary between runs (concurrency,
   intermittent failures, performance). Repeat only that check, on the old and
   the new version where both exist, and report failures out of runs or the
