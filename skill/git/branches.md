@@ -26,3 +26,24 @@
 - After resolving, run the checks for the touched code before continuing.
 - If the right result depends on a decision only the user can make, stop and
   report the conflict with both versions.
+
+## Finishing
+
+As soon as a pull request is merged or an experiment is abandoned, remove its
+worktree and local branch in the same session. Do not leave them for later.
+
+1. Check `git status --porcelain --ignored` in the worktree. Move notes and
+   evidence worth keeping to `.agent/` in the main checkout; build output
+   can go.
+2. For an abandoned experiment, first write down what was tried, the result,
+   and the last commit id. Keep the conclusion, not the worktree.
+3. Run `git worktree remove <path>` without `--force`. If git refuses, there
+   are uncommitted changes: commit or discard your own, and ask the user about
+   anyone else's.
+4. Run `git branch -d <branch>`. Git refuses after a squash merge and for an
+   abandoned branch. Use `-D` only when `gh pr view <branch>` shows the pull
+   request merged at the branch's current commit, or when the user agreed to
+   abandon the work.
+
+Before creating a worktree, run `git worktree list` and finish any of your own
+that are already merged or abandoned.

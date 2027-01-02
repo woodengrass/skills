@@ -19,6 +19,8 @@ Always:
 - Write commit messages, branch names and pull request text in English.
 - Pushing and opening or merging a pull request change the remote. Prepare
   everything first, then ask the user once for all of it. The user merges.
+- When a pull request is merged or an experiment is abandoned, remove its
+  worktree and local branch right away (see [branches.md](branches.md)).
 - Never rewrite history that is already pushed, except your own unmerged
   branch with `git push --force-with-lease`.
 
@@ -26,7 +28,7 @@ Read the file for the part you are doing:
 
 | Doing | Read |
 |---|---|
-| Starting work, keeping a branch up to date, resolving conflicts | [branches.md](branches.md) |
+| Starting work, keeping a branch up to date, resolving conflicts, cleaning up after a merge or an abandoned experiment | [branches.md](branches.md) |
 | Committing | [commits.md](commits.md) |
 | Opening a pull request | [pr.md](pr.md) |
 | A CI run failed | [ci.md](ci.md) |

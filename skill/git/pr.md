@@ -56,5 +56,5 @@ gh pr create --title "fix(auth): keep the return path when the session expires" 
 ```
 
 Open it ready for review, not as a draft. Do not merge it; the user merges,
-with squash. After the user merges, delete the local branch with
-`git branch -d <branch>`.
+with squash. After the user merges, clean up as [branches.md](branches.md)
+says under "Finishing".
